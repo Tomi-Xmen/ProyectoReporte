@@ -22,7 +22,10 @@ instalación**, junto al programa, y están en el `.gitignore`:
 
 Los tokens de la API de FOG van en `%PROGRAMDATA%\Reporte3\fog_api.json` (o
 `~/.reporte3/fog_api.json`), nunca junto al programa: el programa se copia a
-cada equipo clonado.
+cada equipo clonado. Por lo mismo ahí viven `localsend.json` y el certificado
+con que esta PC se identifica ante LocalSend (`localsend_cert.pem` y
+`localsend_clave.pem`): copiado a otro equipo, ese equipo pasaría por esta PC
+ante el PC de Valida.
 
 ## Lector celular
 

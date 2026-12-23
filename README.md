@@ -37,6 +37,8 @@ Interfaz en **PySide6 (Qt)**, lógica en Python puro y probada con pytest.
 - **Licencias de Office**: base de cajas con su key, asignación caja ↔
   notebook por OT y activación en el equipo (OSPP).
 - **Exportación** a la planilla de carga del sistema de la empresa (Valida).
+- **Enviar a Valida por LocalSend**: las OT y guías pasan al PC donde se
+  cargan en Valida, sin pendrive ni correo.
 
 ## Requisitos
 
@@ -69,6 +71,8 @@ junto al programa, que **no van al repositorio** (ver [SECURITY.md](SECURITY.md)
 | `reglas_codigos.json` | Reglas para reconocer cada tipo de serial (opcional) | Ver `cargar_reglas` en `escaneos.py` |
 | `lector_celular.json` | Emparejamiento del lector celular | Lo crea la app |
 | `licencias_office.db` | Base de licencias de Office | Al importar la planilla desde la app |
+| `localsend.json` | PC de Valida elegido y la huella de su certificado | Lo crea la app, en `%PROGRAMDATA%\Reporte3\` o `~/.reporte3/` |
+| `localsend_cert.pem`, `localsend_clave.pem` | Certificado con que esta PC se identifica ante LocalSend | Lo crea la app la primera vez, en la misma carpeta |
 
 Sin `servidor.json` la app funciona igual; solo el envío al servidor avisa
 que falta configurarlo.
@@ -150,6 +154,27 @@ reporte con las filas marcadas, con la misma plantilla de las OT (copiar a
 Valida, CSV y etiquetas funcionan igual), y lo guarda en
 `Reportes_Guardados/_CONSULTAS/`.
 
+### Enviar a Valida (LocalSend)
+
+Menú → **📤 Enviar a Valida**. Manda las OT y guías al PC donde se cargan en
+Valida, con [LocalSend](https://localsend.org): en esta PC no hace falta
+instalarlo (el programa habla su protocolo), en el PC de Valida sí, abierto.
+
+- **Buscar PC** encuentra los equipos con LocalSend abierto en la red; el
+  elegido queda guardado. Si la red bloquea la búsqueda, **Ingresar IP** con
+  la que muestra LocalSend allá.
+- Se marcan las OT y se mandan **en un solo envío**: allá se acepta una vez y
+  cada OT cae en su carpeta (`ENTREGA - ACME - OT-553/`) con el HTML, los JSON
+  y el FUSIONADO. Si el PC de Valida tiene PIN, la app lo pide.
+- La lista muestra lo **pendiente**: una OT enviada vuelve a estar pendiente
+  si después cambia (igual que con el servidor, con su propio marcador
+  `.enviado_valida`).
+- Para no tener que aceptar cada envío allá: en LocalSend → Ajustes →
+  *Guardado rápido para favoritos*, y marcar esta PC como favorita.
+- Esta PC se identifica con su propio certificado (LocalSend lo exige) y
+  solo manda al PC de Valida si presenta el mismo certificado que al
+  elegirlo: si otro equipo toma su IP, no se manda nada.
+
 ### Licencias de Office
 
 Menú → **🔑 Licencias de Office**. La base es la fuente de verdad de qué caja
@@ -202,6 +227,7 @@ inventario/
     reporte_html.py      plantilla del reporte y entrada de cada equipo
     reconstruccion.py    rearmar HTML y FUSIONADO desde los JSON
     remoto.py            envío por SCP y control central de clonación
+    localsend.py         envío de OT/guías al PC de Valida por LocalSend
     fog.py               API de FOG (multicast)
     transformadores.py   carga masiva de transformadores
     etiquetas.py         etiqueta manual de diagnóstico
@@ -213,7 +239,8 @@ inventario/
     servidor_celular.py  HTTP del lector celular (QtNetwork)
     reporte_vivo.py      HTTP del reporte en vivo (solo 127.0.0.1)
     modulos/             pantallas: mover OT, transformadores, etiquetas,
-                         clonación, lector celular, licencias, asignar Office
+                         clonación, lector celular, licencias, asignar Office,
+                         enviar a Valida
 tests/                   pruebas (pytest)
 herramientas/            simular_celular.py: prueba el lector sin la app
 android/                 app Android del lector celular (Kotlin)

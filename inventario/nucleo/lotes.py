@@ -73,6 +73,14 @@ MARCADOR_CERRADO = ".cerrado"
 # re-subir las miles de carpetas del cliente.
 MARCADOR_ENVIADO = ".enviado"
 
+# Igual que el anterior, pero para el envío por LocalSend al PC de Valida
+# (nucleo/localsend.py). Son independientes: una OT puede estar en el NAS y no
+# en Valida, o al revés.
+MARCADOR_ENVIADO_VALIDA = ".enviado_valida"
+
+# Lo que deja de valer cuando la OT cambia: vuelve a estar pendiente en ambos.
+MARCADORES_ENVIO = (MARCADOR_ENVIADO, MARCADOR_ENVIADO_VALIDA)
+
 # Puntero al lote activo (el que recibe los equipos escaneados).
 ARCHIVO_LOTE_ACTIVO = ".lote_activo.json"
 
@@ -245,9 +253,10 @@ def marcar_cerrado(lote, equipos):
 def reabrir_lote(lote):
     """
     Vuelve a poner en curso una OT ya cerrada: borra '.cerrado' y también
-    '.enviado', para que lo que se agregue se re-sincronice con el NAS.
+    los de envío, para que lo que se agregue se re-sincronice con el NAS y
+    vuelva a mandarse a Valida.
     """
-    for marcador in (MARCADOR_CERRADO, MARCADOR_ENVIADO):
+    for marcador in (MARCADOR_CERRADO, *MARCADORES_ENVIO):
         ruta = os.path.join(lote["ruta"], marcador)
         if os.path.exists(ruta):
             try:
@@ -515,13 +524,14 @@ def regenerar_lote(lote):
 
 
 def marcar_pendiente_envio(lote):
-    """Contenido nuevo en la OT ⇒ vuelve a estar pendiente de subir al NAS."""
-    ruta = os.path.join(lote["ruta"], MARCADOR_ENVIADO)
-    if os.path.exists(ruta):
-        try:
-            os.remove(ruta)
-        except Exception:
-            pass
+    """Contenido nuevo en la OT ⇒ vuelve a estar pendiente de subir al NAS y a Valida."""
+    for marcador in MARCADORES_ENVIO:
+        ruta = os.path.join(lote["ruta"], marcador)
+        if os.path.exists(ruta):
+            try:
+                os.remove(ruta)
+            except Exception:
+                pass
 
 
 def guardar_registro_en_lote(lote, registro):
@@ -855,9 +865,10 @@ def abrir_lote(lote):
     return lote
 
 
-def pendientes_envio():
+def pendientes_envio(marcador=MARCADOR_ENVIADO):
     """
-    Carpetas de OT que todavía no se subieron al servidor (sin '.enviado').
+    Carpetas de OT que todavía no se subieron al servidor (sin '.enviado'), o
+    que no tienen el marcador que se pida (el de Valida, por ejemplo).
 
     El marcador va por OT, no por cliente: agregar un equipo a una sola OT no
     obliga a re-subir las demás carpetas de ese cliente, que pueden ser miles.
@@ -880,14 +891,14 @@ def pendientes_envio():
                 if not os.path.isdir(ruta_ot):
                     continue
                 hay_carpetas = True
-                if not os.path.exists(os.path.join(ruta_ot, MARCADOR_ENVIADO)):
+                if not os.path.exists(os.path.join(ruta_ot, marcador)):
                     pendientes.append(
                         (grupo, cli, ot, ruta_ot, not esta_cerrado(ruta_ot))
                     )
     return pendientes, hay_carpetas
 
 
-def marcar_enviado(ruta_ot):
+def marcar_enviado(ruta_ot, marcador=MARCADOR_ENVIADO):
     """Marca la OT como subida. Va DESPUÉS de subir: si falla, sigue pendiente."""
-    with open(os.path.join(ruta_ot, MARCADOR_ENVIADO), "w", encoding="utf-8") as mf:
+    with open(os.path.join(ruta_ot, marcador), "w", encoding="utf-8") as mf:
         mf.write(datetime.now().isoformat())

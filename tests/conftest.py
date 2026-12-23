@@ -38,12 +38,17 @@ def _sin_configuracion_real(monkeypatch, tmp_path):
     """
     Ningún test usa la configuración real de la PC donde corre: ni el
     servidor de servidor.json (la app se conectaría sola) ni el lector de
-    lector_celular.json (se encendía y podía reescribir el archivo real).
+    lector_celular.json (se encendía y podía reescribir el archivo real), ni
+    lo de LocalSend (localsend.json y su certificado).
     Un test que necesita el servidor lo activa a mano.
     """
-    from inventario.nucleo import api_celular, config
+    from inventario.nucleo import api_celular, config, localsend
 
     monkeypatch.setattr(config, "SERVIDOR_CONFIGURADO", False)
+    # Ni el PC de Valida guardado ni el certificado de LocalSend de esta PC.
+    monkeypatch.setattr(localsend, "ARCHIVO_PREFERENCIAS", str(tmp_path / "localsend.json"))
+    monkeypatch.setattr(localsend, "ARCHIVO_CERT", str(tmp_path / "localsend_cert.pem"))
+    monkeypatch.setattr(localsend, "ARCHIVO_CLAVE", str(tmp_path / "localsend_clave.pem"))
     monkeypatch.setattr(api_celular, "ARCHIVO_PREFERENCIAS", str(tmp_path / "lector_celular.json"))
 
 

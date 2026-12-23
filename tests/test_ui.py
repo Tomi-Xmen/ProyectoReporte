@@ -386,3 +386,34 @@ def test_pantalla_asignar_office(app, carpeta, sin_modales, monkeypatch):
     dlg._guardar()
     assert sin_modales[-1][0] == "error"
     assert licencias_office.buscar("C-1")["serial"] == "SN2"
+
+
+def test_enviar_a_valida(app, lote_con_equipos, sin_modales, monkeypatch, tmp_path):
+    """Lista lo pendiente, marca lo elegido y manda al PC guardado."""
+    from inventario.nucleo import localsend
+    from inventario.ui.modulos import enviar_valida
+    from test_localsend import ReceptorFalso
+
+    receptor = ReceptorFalso(tmp_path)
+    try:
+        dlg = enviar_valida.DialogoEnviarValida(None)
+        assert "Todavía no se eligió" in dlg.lbl_pc.text()
+        assert dlg.tabla.rowCount() == 1 and len(dlg._marcadas()) == 1
+
+        dlg._enviar()  # sin PC elegido: avisa y no manda
+        assert sin_modales[-1] == ("aviso", "Falta el PC de Valida")
+
+        dlg._emparejar(receptor.dispositivo(huella_cert=""))
+        assert "PC Valida" in dlg.lbl_pc.text()
+        assert localsend.cargar_dispositivo().huella_cert == receptor.huella
+
+        dlg._enviar()
+        assert sin_modales[-1] == ("info", "✅ Enviado")
+        assert dlg.enviados == 1 and dlg.tabla.rowCount() == 0
+        assert receptor.recibidos
+
+        dlg.chk_todas.setChecked(True)  # las ya enviadas aparecen sin marcar
+        assert dlg.tabla.rowCount() == 1 and dlg._marcadas() == []
+        assert dlg.tabla.item(0, 5).text() != "—"
+    finally:
+        receptor.cerrar()
